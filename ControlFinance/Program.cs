@@ -1,22 +1,44 @@
 ﻿using System;
 using System.IO;
 using System.Text.Json;
+using System.Globalization;
 
 
 List<Despesa> despesas = [];
 List<Receita> receitas = [];
 
 string caminhoArquivo = "dados.json";
+bool erroAoCarregar = false;
 
 if (File.Exists(caminhoArquivo))
 {
-    string json = File.ReadAllText(caminhoArquivo);
+    try
+    {
+        string json = File.ReadAllText(caminhoArquivo);
 
-    DadosFinanceiros dados = JsonSerializer.Deserialize<DadosFinanceiros>(json)
-        ?? new DadosFinanceiros();
+        DadosFinanceiros dados = JsonSerializer.Deserialize<DadosFinanceiros>(json)
+            ?? new DadosFinanceiros();
 
-    despesas = dados.Despesas;
-    receitas = dados.Receitas;
+        despesas = dados.Despesas ?? [];
+        receitas = dados.Receitas ?? [];
+    }
+    catch (JsonException)
+    {
+
+        erroAoCarregar = true;
+
+        Console.WriteLine("Erro: o arquivo de dados está vazio ou possui um formato inválido.");
+        Console.WriteLine("O arquivo original foi preservado.");
+        Console.WriteLine("Verifique o dados.json antes de continuar.");
+        Console.WriteLine();
+
+    }
+}
+
+if (erroAoCarregar)
+{
+    Console.WriteLine("O Control Finance será encerrado para proteger seus dados.");
+    return;
 }
 
 while (true)
@@ -90,7 +112,7 @@ void MenuResumoFinanceiro()
 
         Console.WriteLine("===-=== Resumo Financeiro ===-===");
         Console.WriteLine();
-        Console.WriteLine("Aqui ficarão suas informações financeiras.");
+        Console.WriteLine("Confira abaixo sua situação financeira atual.");
         Console.WriteLine();
 
         decimal totalReceitas = CalcularTotalReceitas();
@@ -171,7 +193,7 @@ void MenuReceitas()
                         Console.WriteLine();
                         Console.WriteLine("Descrição: " + receitas[i].Descricao);
                         Console.WriteLine();
-                        Console.WriteLine("Valor: R$ " + receitas[i].Valor.ToString("N2"));
+                        Console.WriteLine("Valor: " + receitas[i].Valor.ToString("C", new CultureInfo("pt-BR")));
                         Console.WriteLine();
                         Console.WriteLine("===-========-===-===-===-===-===-===-===-");
                         Console.WriteLine();
@@ -182,8 +204,18 @@ void MenuReceitas()
             case "2":
                 Receita novaReceita = new Receita();
 
-                Console.WriteLine("Informe a descrição da receita: ");
-                novaReceita.Descricao = Console.ReadLine() ?? "";
+                while (true)
+                {
+                    Console.WriteLine("Informe a descrição da receita: ");
+                    novaReceita.Descricao = Console.ReadLine() ?? "";
+
+                    if (!string.IsNullOrWhiteSpace(novaReceita.Descricao))
+                    {
+                        break;
+                    }
+
+                    Console.WriteLine("Descrição inválida. Informe uma descrição.");
+                }
 
                 while (true)
                 {
@@ -265,7 +297,7 @@ void MenuDespesas()
                         Console.WriteLine();
                         Console.WriteLine("Descrição: " + despesas[i].Descricao);
                         Console.WriteLine();
-                        Console.WriteLine("Valor: R$ " + despesas[i].Valor.ToString("N2"));
+                        Console.WriteLine("Valor: " + despesas[i].Valor.ToString("C", new CultureInfo("pt-BR")));
                         Console.WriteLine();
                         Console.WriteLine("Categoria: " + despesas[i].Categoria);
                         Console.WriteLine();
@@ -274,7 +306,7 @@ void MenuDespesas()
 
                     }
 
-                    Console.WriteLine("Total de despesas: R$ " + totalDespesas.ToString("N2"));
+                    Console.WriteLine("Total de despesas: " + totalDespesas.ToString("C", new CultureInfo("pt-BR")));
 
                 }
 
@@ -283,8 +315,18 @@ void MenuDespesas()
                 
                 Despesa novaDespesa = new Despesa();
 
-                Console.WriteLine("Informe a descrição da despesa: ");
-                novaDespesa.Descricao = Console.ReadLine() ?? "";
+                while (true)
+                {
+                    Console.WriteLine("Informe a descrição da despesa: ");
+                    novaDespesa.Descricao = Console.ReadLine() ?? "";
+
+                    if (!string.IsNullOrWhiteSpace(novaDespesa .Descricao))
+                    {
+                        break;
+                    }
+
+                    Console.WriteLine("Descrição inválida. Informe uma descrição.");
+                }
 
                 while (true)
                 {
@@ -301,8 +343,20 @@ void MenuDespesas()
                     Console.WriteLine("Valor inválido. Digite um número maior que zero.");
                 }
 
-                Console.WriteLine("Informe a categoria da despesa: ");
-                novaDespesa.Categoria = Console.ReadLine() ?? "";
+                while (true)
+                {
+                    Console.WriteLine("Informe a categoria da despesa: ");
+                    novaDespesa.Categoria = Console.ReadLine() ?? "";
+
+                    if (!string.IsNullOrWhiteSpace(novaDespesa.Categoria))
+                    {
+                        break;
+                    }
+
+                    Console.WriteLine("Descrição inválida. Informe uma descrição.");
+                }
+
+                novaDespesa.Categoria = novaDespesa.Categoria.Trim();
 
                 despesas.Add(novaDespesa);
                 SalvarDados();
